@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Activity Audit</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+    <div class="scanline"></div>
+    <div class="app">
+
+        <div class="header">
+            <div class="header-icon">&#128202;</div>
+            <div>
+                <div class="header-title">Activity <span>Audit</span></div>
+                <div class="header-sub">Employee Productivity Tracker</div>
+            </div>
+            <div class="version-badge">v1.0 web</div>
+        </div>
+
+        <!-- Terminal log -->
+        <div class="terminal">
+            <div class="terminal-bar">
+                <div class="dot red"></div>
+                <div class="dot yellow"></div>
+                <div class="dot green"></div>
+                <div class="terminal-title">audit.py — session output</div>
+            </div>
+            <div class="terminal-body" id="termBody">
+                <div class="log-line">
+                    <span class="log-prefix">$</span>
+                    <span class="log-text">python audit.py</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix info">[*]</span>
+                    <span class="log-text">Productivity Auditor Ready.</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix info">[*]</span>
+                    <span class="log-text muted">Press Start to begin a 30-second tracking session.</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix">&gt;</span>
+                    <span class="log-text"><span class="cursor"></span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start button -->
+        <button class="start-btn" id="startBtn" onclick="startAudit()">
+            &#9654;&#xFE0E; &nbsp; START 30-SECOND AUDIT
+        </button>
+
+        <!-- Progress bar -->
+        <div class="progress-section" id="progressSection">
+            <div class="progress-label">
+                <span>Tracking session</span>
+                <span id="progressTime">0 / 30s</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Live stat cards -->
+        <div class="live-stats" id="liveStats">
+            <div class="stat-card">
+                <div class="stat-label">Development</div>
+                <div class="stat-value dev" id="statDev">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Research</div>
+                <div class="stat-value research" id="statRes">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Communication</div>
+                <div class="stat-value comm" id="statComm">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Other/System</div>
+                <div class="stat-value other" id="statOther">0s</div>
+            </div>
+        </div>
+
+        <!-- Activity selector -->
+        <div class="activity-panel" id="activityPanel">
+            <div class="activity-panel-title">&#9632;&#xFE0E; Simulate active window — click to switch</div>
+            <div class="activity-grid">
+                <button class="activity-btn dev" onclick="setActivity('dev')" id="btnDev">
+                    <div class="btn-dot dev"></div>
+                    <div>
+                        <div>Development (Coding)</div>
+                        <span class="btn-meta">VS Code / PyCharm / Terminal</span>
+                    </div>
+                </button>
+                <button class="activity-btn research" onclick="setActivity('research')" id="btnRes">
+                    <div class="btn-dot research"></div>
+                    <div>
+                        <div>Research (Browser)</div>
+                        <span class="btn-meta">Chrome / Firefox / Edge</span>
+                    </div>
+                </button>
+                <button class="activity-btn comm" onclick="setActivity('comm')" id="btnComm">
+                    <div class="btn-dot comm"></div>
+                    <div>
+                        <div>Communication</div>
+                        <span class="btn-meta">Slack / Mail / WhatsApp</span>
+                    </div>
+                </button>
+                <button class="activity-btn other" onclick="setActivity('other')" id="btnOther">
+                    <div class="btn-dot other"></div>
+                    <div>
+                        <div>Other / System</div>
+                        <span class="btn-meta">Explorer / Settings / Idle</span>
+                    </div>
+                </button>
+            </div>
+            <div class="activity-hint">Click a category above to log what you&apos;re &ldquo;working on&rdquo; right now
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-panel" id="resultsPanel">
+            <div class="results-header">Audit Complete — Session Report</div>
+            <div class="results-grid">
+                <div class="chart-wrap">
+                    <canvas id="auditChart" role="img" aria-label="Pie chart of employee activity breakdown">Activity
+                        breakdown chart.</canvas>
+                </div>
+                <div class="breakdown-list" id="breakdownList"></div>
+            </div>
+            <button class="reset-btn" onclick="resetAudit()">&#8635;&#xFE0E; &nbsp; RUN ANOTHER AUDIT</button>
+        </div>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script src="app.js"></script>
+</body>
+
+</html>

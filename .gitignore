@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+env/
+.env
+
+# MacOS
+.DS_Store
+
+# Node/Frontend
+node_modules/

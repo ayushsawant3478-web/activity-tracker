@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Employee Activity Audit</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;600;800&display=swap"
+        rel="stylesheet">
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0d0f14;
+            --surface: #141720;
+            --surface2: #1b1f2e;
+            --border: #252a3a;
+            --text: #e2e8f8;
+            --muted: #5a6484;
+            --accent: #4ade80;
+            --amber: #fbbf24;
+            --blue: #60a5fa;
+            --coral: #fb7185;
+            --purple: #a78bfa;
+            --dev-color: #4ade80;
+            --research-color: #60a5fa;
+            --comm-color: #fbbf24;
+            --other-color: #5a6484;
+            --font-mono: 'JetBrains Mono', monospace;
+            --font-display: 'Syne', sans-serif;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-mono);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem 4rem;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        .scanline {
+            pointer-events: none;
+            position: fixed;
+            inset: 0;
+            background: repeating-linear-gradient(0deg, transparent, transparent 2px,
+                    rgba(0, 0, 0, 0.03) 2px, rgba(0, 0, 0, 0.03) 4px);
+            z-index: 0;
+        }
+
+        .app {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        /* HEADER */
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 2rem;
+            padding-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .header-icon {
+            width: 40px;
+            height: 40px;
+            background: var(--surface2);
+            border: 1px solid var(--accent);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .header-title {
+            font-family: var(--font-display);
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .header-title span {
+            color: var(--accent);
+        }
+
+        .header-sub {
+            font-size: 11px;
+            color: var(--muted);
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            margin-top: 2px;
+        }
+
+        .version-badge {
+            margin-left: auto;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 3px 8px;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* TERMINAL */
+        .terminal {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .terminal-bar {
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+            padding: 10px 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .dot.red {
+            background: #ff5f57;
+        }
+
+        .dot.yellow {
+            background: #febc2e;
+        }
+
+        .dot.green {
+            background: #28c840;
+        }
+
+        .terminal-title {
+            color: var(--muted);
+            font-size: 12px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+
+        .terminal-body {
+            padding: 20px;
+            min-height: 140px;
+            font-size: 13px;
+        }
+
+        .log-line {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 6px;
+            animation: fadein 0.3s ease;
+        }
+
+        @keyframes fadein {
+            from {
+                opacity: 0;
+                transform: translateY(4px);
+            }
+
+            to {
+                opacity: 1;
+                transform: none;
+            }
+        }
+
+        .log-prefix {
+            color: var(--accent);
+            flex-shrink: 0;
+        }
+
+        .log-prefix.warn {
+            color: var(--amber);
+        }
+
+        .log-prefix.info {
+            color: var(--blue);
+        }
+
+        .log-text {
+            color: var(--text);
+        }
+
+        .log-text.muted {
+            color: var(--muted);
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 8px;
+            height: 14px;
+            background: var(--accent);
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+            margin-left: 2px;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        /* PROGRESS */
+        .progress-section {
+            display: none;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-section.visible {
+            display: block;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .progress-label span {
+            color: var(--text);
+            font-weight: 500;
+        }
+
+        .progress-track {
+            height: 6px;
+            background: var(--surface2);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 1.5rem;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: var(--accent);
+            border-radius: 3px;
+            transition: width 0.5s ease;
+            width: 0%;
+        }
+
+        /* ACTIVITY BUTTONS */
+        .activity-panel {
+            display: none;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 1.5rem;
+        }
+
+        .activity-panel.visible {
+            display: block;
+        }
+
+        .activity-panel-title {
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            margin-bottom: 12px;
+        }
+
+        .activity-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+        }
+
+        .activity-btn {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px 16px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            transition: all 0.15s ease;
+            text-align: left;
+            font-family: var(--font-mono);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .activity-btn:hover {
+            border-color: var(--accent);
+            background: rgba(74, 222, 128, 0.06);
+        }
+
+        .activity-btn.active {
+            border-width: 2px;
+        }
+
+        .activity-btn.active.dev {
+            border-color: var(--dev-color);
+            background: rgba(74, 222, 128, 0.1);
+        }
+
+        .activity-btn.active.research {
+            border-color: var(--research-color);
+            background: rgba(96, 165, 250, 0.1);
+        }
+
+        .activity-btn.active.comm {
+            border-color: var(--comm-color);
+            background: rgba(251, 191, 36, 0.1);
+        }
+
+        .activity-btn.active.other {
+            border-color: var(--other-color);
+            background: rgba(90, 100, 132, 0.1);
+        }
+
+        .btn-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .btn-dot.dev {
+            background: var(--dev-color);
+        }
+
+        .btn-dot.research {
+            background: var(--research-color);
+        }
+
+        .btn-dot.comm {
+            background: var(--comm-color);
+        }
+
+        .btn-dot.other {
+            background: var(--other-color);
+        }
+
+        .btn-meta {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+            display: block;
+        }
+
+        .activity-hint {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        /* LIVE STATS */
+        .live-stats {
+            display: none;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 1.5rem;
+        }
+
+        .live-stats.visible {
+            display: grid;
+        }
+
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: 700;
+        }
+
+        .stat-value.dev {
+            color: var(--dev-color);
+        }
+
+        .stat-value.research {
+            color: var(--research-color);
+        }
+
+        .stat-value.comm {
+            color: var(--comm-color);
+        }
+
+        .stat-value.other {
+            color: var(--other-color);
+        }
+
+        /* START BUTTON */
+        .start-btn {
+            display: block;
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+            font-family: var(--font-mono);
+            font-size: 14px;
+            font-weight: 500;
+            padding: 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            letter-spacing: 0.05em;
+            transition: all 0.15s ease;
+            margin-bottom: 1.5rem;
+        }
+
+        .start-btn:hover {
+            background: rgba(74, 222, 128, 0.08);
+        }
+
+        .start-btn:active {
+            transform: scale(0.99);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* RESULTS */
+        .results-panel {
+            display: none;
+        }
+
+        .results-panel.visible {
+            display: block;
+        }
+
+        .results-header {
+            font-family: var(--font-display);
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .results-header::before {
+            content: '';
+            width: 4px;
+            height: 20px;
+            background: var(--accent);
+            border-radius: 2px;
+            flex-shrink: 0;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-wrap {
+            position: relative;
+            height: 280px;
+        }
+
+        .breakdown-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .breakdown-item {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .breakdown-color {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .breakdown-name {
+            flex: 1;
+            font-size: 13px;
+        }
+
+        .breakdown-pct {
+            font-size: 16px;
+            font-weight: 700;
+            margin-right: 8px;
+        }
+
+        .breakdown-time {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        .breakdown-bar-wrap {
+            height: 4px;
+            background: var(--surface2);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+
+        .breakdown-bar {
+            height: 100%;
+            border-radius: 2px;
+            transition: width 1s ease;
+        }
+
+        .reset-btn {
+            display: block;
+            width: 100%;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            padding: 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-top: 1rem;
+            transition: all 0.15s ease;
+        }
+
+        .reset-btn:hover {
+            border-color: var(--text);
+            color: var(--text);
+        }
+
+        @media (max-width: 600px) {
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .live-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .activity-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="scanline"></div>
+    <div class="app">
+
+        <div class="header">
+            <div class="header-icon">&#128202;</div>
+            <div>
+                <div class="header-title">Activity <span>Audit</span></div>
+                <div class="header-sub">Employee Productivity Tracker</div>
+            </div>
+            <div class="version-badge">v1.0 web</div>
+        </div>
+
+        <!-- Terminal log -->
+        <div class="terminal">
+            <div class="terminal-bar">
+                <div class="dot red"></div>
+                <div class="dot yellow"></div>
+                <div class="dot green"></div>
+                <div class="terminal-title">audit.py — session output</div>
+            </div>
+            <div class="terminal-body" id="termBody">
+                <div class="log-line">
+                    <span class="log-prefix">$</span>
+                    <span class="log-text">python audit.py</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix info">[*]</span>
+                    <span class="log-text">Productivity Auditor Ready.</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix info">[*]</span>
+                    <span class="log-text muted">Press Start to begin a 30-second tracking session.</span>
+                </div>
+                <div class="log-line">
+                    <span class="log-prefix">&gt;</span>
+                    <span class="log-text"><span class="cursor"></span></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Start button -->
+        <button class="start-btn" id="startBtn" onclick="startAudit()">
+            &#9654;&#xFE0E; &nbsp; START 30-SECOND AUDIT
+        </button>
+
+        <!-- Progress bar -->
+        <div class="progress-section" id="progressSection">
+            <div class="progress-label">
+                <span>Tracking session</span>
+                <span id="progressTime">0 / 30s</span>
+            </div>
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Live stat cards -->
+        <div class="live-stats" id="liveStats">
+            <div class="stat-card">
+                <div class="stat-label">Development</div>
+                <div class="stat-value dev" id="statDev">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Research</div>
+                <div class="stat-value research" id="statRes">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Communication</div>
+                <div class="stat-value comm" id="statComm">0s</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Other/System</div>
+                <div class="stat-value other" id="statOther">0s</div>
+            </div>
+        </div>
+
+        <!-- Activity selector -->
+        <div class="activity-panel" id="activityPanel">
+            <div class="activity-panel-title">&#9632;&#xFE0E; Simulate active window — click to switch</div>
+            <div class="activity-grid">
+                <button class="activity-btn dev" onclick="setActivity('dev')" id="btnDev">
+                    <div class="btn-dot dev"></div>
+                    <div>
+                        <div>Development (Coding)</div>
+                        <span class="btn-meta">VS Code / PyCharm / Terminal</span>
+                    </div>
+                </button>
+                <button class="activity-btn research" onclick="setActivity('research')" id="btnRes">
+                    <div class="btn-dot research"></div>
+                    <div>
+                        <div>Research (Browser)</div>
+                        <span class="btn-meta">Chrome / Firefox / Edge</span>
+                    </div>
+                </button>
+                <button class="activity-btn comm" onclick="setActivity('comm')" id="btnComm">
+                    <div class="btn-dot comm"></div>
+                    <div>
+                        <div>Communication</div>
+                        <span class="btn-meta">Slack / Mail / WhatsApp</span>
+                    </div>
+                </button>
+                <button class="activity-btn other" onclick="setActivity('other')" id="btnOther">
+                    <div class="btn-dot other"></div>
+                    <div>
+                        <div>Other / System</div>
+                        <span class="btn-meta">Explorer / Settings / Idle</span>
+                    </div>
+                </button>
+            </div>
+            <div class="activity-hint">Click a category above to log what you&apos;re &ldquo;working on&rdquo; right now
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div class="results-panel" id="resultsPanel">
+            <div class="results-header">Audit Complete — Session Report</div>
+            <div class="results-grid">
+                <div class="chart-wrap">
+                    <canvas id="auditChart" role="img" aria-label="Pie chart of employee activity breakdown">Activity
+                        breakdown chart.</canvas>
+                </div>
+                <div class="breakdown-list" id="breakdownList"></div>
+            </div>
+            <button class="reset-btn" onclick="resetAudit()">&#8635;&#xFE0E; &nbsp; RUN ANOTHER AUDIT</button>
+        </div>
+
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+    <script>
+        const DURATION = 30;
+        const POLL = 2;
+
+        const timeLogs = { dev: 0, research: 0, comm: 0, other: 0 };
+        const labels = {
+            dev: 'Development (Coding)',
+            research: 'Research (Browser)',
+            comm: 'Communication (Chat/Mail)',
+            other: 'Other/System'
+        };
+        const colors = {
+            dev: '#4ade80',
+            research: '#60a5fa',
+            comm: '#fbbf24',
+            other: '#5a6484'
+        };
+        const patterns = {
+            dev: null,
+            research: null,
+            comm: null,
+            other: null
+        };
+
+        let currentActivity = 'other';
+        let elapsed = 0;
+        let interval = null;
+        let auditChart = null;
+        let running = false;
+
+        function log(prefix, text, prefixClass = '') {
+            const body = document.getElementById('termBody');
+            const cursor = body.querySelector('.cursor');
+            if (cursor) cursor.parentElement.remove();
+            const line = document.createElement('div');
+            line.className = 'log-line';
+            line.innerHTML = `<span class="log-prefix ${prefixClass}">${prefix}</span><span class="log-text">${text}</span>`;
+            body.appendChild(line);
+            const endLine = document.createElement('div');
+            endLine.className = 'log-line';
+            endLine.innerHTML = `<span class="log-prefix">&gt;</span><span class="log-text"><span class="cursor"></span></span>`;
+            body.appendChild(endLine);
+            body.scrollTop = body.scrollHeight;
+        }
+
+        function setActivity(key) {
+            if (!running) return;
+            currentActivity = key;
+            document.querySelectorAll('.activity-btn').forEach(b => b.classList.remove('active'));
+            const map = { dev: 'btnDev', research: 'btnRes', comm: 'btnComm', other: 'btnOther' };
+            document.getElementById(map[key]).classList.add('active', key);
+            log('[+]', `Switched to: <span style="color:${colors[key]}">${labels[key]}</span>`, '');
+        }
+
+        function updateLiveStats() {
+            document.getElementById('statDev').textContent = timeLogs.dev + 's';
+            document.getElementById('statRes').textContent = timeLogs.research + 's';
+            document.getElementById('statComm').textContent = timeLogs.comm + 's';
+            document.getElementById('statOther').textContent = timeLogs.other + 's';
+        }
+
+        function startAudit() {
+            running = true;
+            Object.keys(timeLogs).forEach(k => timeLogs[k] = 0);
+            elapsed = 0;
+            currentActivity = 'other';
+            document.getElementById('startBtn').style.display = 'none';
+            document.getElementById('progressSection').classList.add('visible');
+            document.getElementById('liveStats').classList.add('visible');
+            document.getElementById('activityPanel').classList.add('visible');
+            document.getElementById('resultsPanel').classList.remove('visible');
+            updateLiveStats();
+            log('[*]', 'Productivity Auditor started in background...', 'info');
+            log('[*]', `Tracking for the next ${DURATION} seconds. Click a category to log your activity!`, 'info');
+            setActivity('other');
+
+            interval = setInterval(() => {
+                elapsed += POLL;
+                timeLogs[currentActivity] += POLL;
+                updateLiveStats();
+                const pct = (elapsed / DURATION) * 100;
+                document.getElementById('progressFill').style.width = pct + '%';
+                document.getElementById('progressTime').textContent = `${elapsed} / ${DURATION}s`;
+                if (elapsed % 10 === 0 && elapsed < DURATION) {
+                    log('[~]', `${DURATION - elapsed}s remaining... (${labels[currentActivity]})`, 'warn');
+                }
+                if (elapsed >= DURATION) {
+                    clearInterval(interval);
+                    running = false;
+                    showResults();
+                }
+            }, POLL * 1000);
+        }
+
+        function showResults() {
+            log('[*]', 'Audit complete! Generating report...', 'info');
+            document.getElementById('activityPanel').classList.remove('visible');
+            document.getElementById('resultsPanel').classList.add('visible');
+
+            const total = Object.values(timeLogs).reduce((a, b) => a + b, 0);
+            const dataKeys = Object.keys(timeLogs);
+            const dataVals = dataKeys.map(k => timeLogs[k]);
+            const dataColors = dataKeys.map(k => colors[k]);
+
+            if (auditChart) auditChart.destroy();
+            auditChart = new Chart(document.getElementById('auditChart'), {
+                type: 'pie',
+                data: {
+                    labels: dataKeys.map(k => labels[k]),
+                    datasets: [{
+                        data: dataVals,
+                        backgroundColor: dataColors,
+                        borderColor: '#0d0f14',
+                        borderWidth: 3,
+                        hoverOffset: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => {
+                                    const pct = total > 0 ? ((ctx.parsed / total) * 100).toFixed(1) : 0;
+                                    return ` ${ctx.parsed}s  (${pct}%)`;
+                                }
+                            },
+                            bodyFont: { family: 'JetBrains Mono' },
+                            backgroundColor: '#1b1f2e',
+                            borderColor: '#252a3a',
+                            borderWidth: 1,
+                            titleColor: '#e2e8f8',
+                            bodyColor: '#a0aac8'
+                        }
+                    }
+                }
+            });
+
+            const list = document.getElementById('breakdownList');
+            list.innerHTML = '';
+            const sorted = [...dataKeys].sort((a, b) => timeLogs[b] - timeLogs[a]);
+            sorted.forEach(k => {
+                const pct = total > 0 ? ((timeLogs[k] / total) * 100).toFixed(1) : 0;
+                const item = document.createElement('div');
+                item.className = 'breakdown-item';
+                item.innerHTML = `
+      <div class="breakdown-color" style="background:${colors[k]}"></div>
+      <div style="flex:1;min-width:0">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div class="breakdown-name">${labels[k]}</div>
+          <div>
+            <span class="breakdown-pct" style="color:${colors[k]}">${pct}%</span>
+            <span class="breakdown-time">${timeLogs[k]}s</span>
+          </div>
+        </div>
+        <div class="breakdown-bar-wrap">
+          <div class="breakdown-bar" style="background:${colors[k]};width:0%" data-target="${pct}%"></div>
+        </div>
+      </div>`;
+                list.appendChild(item);
+            });
+            requestAnimationFrame(() => requestAnimationFrame(() => {
+                document.querySelectorAll('.breakdown-bar').forEach(b => {
+                    b.style.width = b.dataset.target;
+                });
+            }));
+
+            const top = sorted[0];
+            log('[+]', `Top activity: <span style="color:${colors[top]}">${labels[top]}</span> (${timeLogs[top]}s)`, '');
+            log('[+]', 'Report ready. See chart below.', '');
+        }
+
+        function resetAudit() {
+            Object.keys(timeLogs).forEach(k => timeLogs[k] = 0);
+            elapsed = 0;
+            running = false;
+            document.getElementById('startBtn').style.display = 'block';
+            document.getElementById('progressSection').classList.remove('visible');
+            document.getElementById('liveStats').classList.remove('visible');
+            document.getElementById('activityPanel').classList.remove('visible');
+            document.getElementById('resultsPanel').classList.remove('visible');
+            document.getElementById('progressFill').style.width = '0%';
+            document.getElementById('progressTime').textContent = '0 / 30s';
+            updateLiveStats();
+            const body = document.getElementById('termBody');
+            body.innerHTML = `
+    <div class="log-line"><span class="log-prefix">$</span><span class="log-text">python audit.py</span></div>
+    <div class="log-line"><span class="log-prefix info">[*]</span><span class="log-text">Productivity Auditor Ready.</span></div>
+    <div class="log-line"><span class="log-prefix info">[*]</span><span class="log-text muted">Press Start to begin a 30-second tracking session.</span></div>
+    <div class="log-line"><span class="log-prefix">&gt;</span><span class="log-text"><span class="cursor"></span></span></div>`;
+            if (auditChart) { auditChart.destroy(); auditChart = null; }
+        }
+    </script>
+</body>
+
+</html>
